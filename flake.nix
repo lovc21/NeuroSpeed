@@ -89,6 +89,7 @@
           llvmPackages_22.bolt
           flamegraph
           python3
+          teleport
         ];
       };
     };
