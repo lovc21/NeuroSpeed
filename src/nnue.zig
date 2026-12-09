@@ -937,6 +937,23 @@ pub const options = [_]types.Option{
 const embedded_net = @embedFile("big_nnuev3");
 const embedded_net_small = @embedFile("small_nnuev3");
 
+/// Label stamped into a net's trailing bullet padding ("NS:<label>", NUL-padded) by
+/// nnue_data/stamp_net.py. The loaders never read the padding, so it is free metadata.
+fn net_label(data: []const u8) ?[]const u8 {
+    const tail = data[data.len - @min(data.len, 63) ..];
+    const i = std.mem.indexOf(u8, tail, "NS:") orelse return null;
+    const rest = tail[i + 3 ..];
+    return rest[0 .. std.mem.indexOfScalar(u8, rest, 0) orelse rest.len];
+}
+
+pub fn big_label() []const u8 {
+    return net_label(embedded_net) orelse "unlabeled";
+}
+
+pub fn small_label() []const u8 {
+    return net_label(embedded_net_small) orelse "unlabeled";
+}
+
 /// Load the embedded nets.
 pub fn load_embedded() !void {
     try load_bytes(embedded_net);

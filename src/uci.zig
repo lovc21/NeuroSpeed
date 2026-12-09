@@ -160,6 +160,8 @@ pub const UCI = struct {
         const stdout = &stdout_fw.interface;
 
         try stdout.print("NeuroSpeed version {s}\n", .{VERSION});
+        try stdout.print("info string net big: {s}\n", .{nnue.big_label()});
+        try stdout.print("info string net small: {s}\n", .{nnue.small_label()});
         try stdout.flush();
 
         while (true) {

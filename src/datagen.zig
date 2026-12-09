@@ -44,6 +44,7 @@ var stat_openings_discarded: u64 = 0;
 var stat_games_dropped: u64 = 0;
 var stat_adj_wins: u64 = 0;
 var stat_adj_draws: u64 = 0;
+var stat_rep_draws: u64 = 0;
 
 // White-relative game result.
 const Outcome = enum {
@@ -161,6 +162,7 @@ fn play_one_game(
         }
         if (std.mem.count(u64, history[0..hist_len], &.{board.hash}) >= 2) {
             outcome = .draw; // threefold repetition
+            stat_rep_draws += 1;
             break :game;
         }
         if (ply >= cfg.max_plies) {
@@ -168,6 +170,9 @@ fn play_one_game(
             break :game;
         }
 
+        // Let the search see earlier game positions (as `position ... moves` does in UCI),
+        // so it scores repetitions as draws instead of walking into them from won positions.
+        search.global_search.push_game_hash(board.hash);
         run_search(&board, cfg, cfg.soft_nodes, cfg.hard_nodes);
 
         // Drop games that keep hitting the hard node limit.
@@ -287,7 +292,7 @@ pub fn run(allocator: std.mem.Allocator, cfg: Config) !void {
     try out.flush();
 
     const el = clock.nowMs() - start_ms;
-    std.debug.print("datagen done: games={} positions={} out={s} elapsed={}ms openings_discarded={} games_dropped={} adj_wins={} adj_draws={}\n", .{ cfg.games, total, cfg.out_path, el, stat_openings_discarded, stat_games_dropped, stat_adj_wins, stat_adj_draws });
+    std.debug.print("datagen done: games={} positions={} out={s} elapsed={}ms openings_discarded={} games_dropped={} adj_wins={} adj_draws={} rep_draws={}\n", .{ cfg.games, total, cfg.out_path, el, stat_openings_discarded, stat_games_dropped, stat_adj_wins, stat_adj_draws, stat_rep_draws });
 }
 
 fn printUsage() void {
